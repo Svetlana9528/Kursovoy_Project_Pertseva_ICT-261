@@ -1,4 +1,3 @@
-
 // Курсовой проект: Система автоматизированного мониторинга химического реактора. Вариант №28
 #define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
@@ -27,6 +26,7 @@ bool read_file(void);
 int main(void)
 {
     setlocale(LC_ALL, ".UTF8");
+    setlocale(LC_NUMERIC, "C");
     print_welcome();
     run_tests();
 
