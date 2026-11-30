@@ -20,6 +20,7 @@ float calc_q(float x);
 int check_state(float q);
 void print_state(int state, float q);
 void run_tests(void);
+float statistics(const float q[], int n, float interval_min, float interval_max);
 
 int main(void)
 {
@@ -33,7 +34,6 @@ int main(void)
     {
         if (!read_x(i, &x))
             return EXIT_FAILURE;
-
         q = calc_q(x);
         print_state(check_state(q), q);
     }
@@ -51,21 +51,16 @@ bool read_x(int i, float* x)
 {
     char input[100], extra;
     float value;
-
     while (1)
     {
         printf("Измерение %d/%d. Введите X: ", i, N);
-
         if (fgets(input, sizeof(input), stdin) == NULL)
             return false;
-
-        if (sscanf(input, "%f %c", &value, &extra) != 1 ||
-            !isfinite(value))
+        if (sscanf(input, "%f %c", &value, &extra) != 1 || !isfinite(value))
         {
             puts("Ошибка ввода! Введите число.");
             continue;
         }
-
         if (value < X_MIN || value > X_MAX)
         {
             puts("Ошибка! X должен быть от 0 до 100.");
@@ -96,7 +91,6 @@ int check_state(float q)
 void print_state(int state, float q)
 {
     printf("Q = %.2f\n", q);
-
     if (state == STATE_ALARM)
         puts("Критическое отклонение!");
     else
@@ -109,7 +103,6 @@ void run_tests(void)
     float x[] = { 60, 77.5f, 100 };
     float expected[] = { 17, 50, 80 };
     int i, passed = 0;
-
     puts("Проверка программы:");
     for (i = 0; i < 3; i++)
     {
@@ -122,4 +115,13 @@ void run_tests(void)
             printf("Тест %d не пройден\n", i + 1);
     }
     printf("Пройдено тестов: %d из 3\n\n", passed);
+}
+
+float statistics(const float q[], int n, float interval_min, float interval_max)
+{
+    (void)q;
+    (void)n;
+    (void)interval_min;
+    (void)interval_max;
+    return 0.0f;
 }
