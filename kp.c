@@ -1,3 +1,4 @@
+
 // Курсовой проект: Система автоматизированного мониторинга химического реактора. Вариант №28
 #define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
@@ -5,70 +6,42 @@
 #include <locale.h>
 #include <math.h>
 #include <stdbool.h>
+#include <errno.h>
+#include <ctype.h>
 
 #define X_MIN 0
 #define X_MAX 100
 #define Q_NOMINAL 50
 #define Q_MAX_DEV 10
-#define N 40
 #define STATE_NORMAL 0
 #define STATE_ALARM 1
 
 void print_welcome(void);
-bool read_x(int i, float* x);
 float calc_q(float x);
 int check_state(float q);
-void print_state(int state, float q);
+void print_state(int state, float x, float q);
 void run_tests(void);
 float statistics(const float q[], int n, float interval_min, float interval_max);
+bool read_file(void);
 
 int main(void)
 {
-    int i;
-    float x, q;
     setlocale(LC_ALL, ".UTF8");
     print_welcome();
     run_tests();
 
-    for (i = 1; i <= N; i++)
-    {
-        if (!read_x(i, &x))
-            return EXIT_FAILURE;
-        q = calc_q(x);
-        print_state(check_state(q), q);
-    }
+    if (!read_file())
+        return EXIT_FAILURE;
+
     return EXIT_SUCCESS;
 }
 
 void print_welcome(void)
 {
     puts("Мониторинг активности катализатора");
+    puts("Источник измерений: input.txt");
     puts("Диапазон X: 0-100%");
     puts("Номинальное Q: 50, допустимое отклонение: 10\n");
-}
-
-bool read_x(int i, float* x)
-{
-    char input[100], extra;
-    float value;
-    while (1)
-    {
-        printf("Измерение %d/%d. Введите X: ", i, N);
-        if (fgets(input, sizeof(input), stdin) == NULL)
-            return false;
-        if (sscanf(input, "%f %c", &value, &extra) != 1 || !isfinite(value))
-        {
-            puts("Ошибка ввода! Введите число.");
-            continue;
-        }
-        if (value < X_MIN || value > X_MAX)
-        {
-            puts("Ошибка! X должен быть от 0 до 100.");
-            continue;
-        }
-        *x = value;
-        return true;
-    }
 }
 
 float calc_q(float x)
@@ -88,13 +61,15 @@ int check_state(float q)
     return STATE_NORMAL;
 }
 
-void print_state(int state, float q)
+void print_state(int state, float x, float q)
 {
-    printf("Q = %.2f\n", q);
+    printf("X = %.2f, Q = %.2f\n", x, q);
+
     if (state == STATE_ALARM)
         puts("Критическое отклонение!");
     else
         puts("Норма");
+
     puts("----------------------");
 }
 
@@ -103,7 +78,9 @@ void run_tests(void)
     float x[] = { 60, 77.5f, 100 };
     float expected[] = { 17, 50, 80 };
     int i, passed = 0;
+
     puts("Проверка программы:");
+
     for (i = 0; i < 3; i++)
     {
         if (fabsf(calc_q(x[i]) - expected[i]) < 0.001f)
@@ -114,7 +91,84 @@ void run_tests(void)
         else
             printf("Тест %d не пройден\n", i + 1);
     }
+
     printf("Пройдено тестов: %d из 3\n\n", passed);
+}
+
+bool read_file(void)
+{
+    FILE* file;
+    char line[100];
+    char* end;
+    float x, q;
+    int line_number = 0;
+    int processed = 0;
+    int errors = 0;
+
+    file = fopen("input.txt", "r");
+
+    if (file == NULL)
+    {
+        puts("Ошибка: не удалось открыть input.txt.");
+        return false;
+    }
+
+    puts("Чтение измерений из файла:\n");
+
+    while (fgets(line, sizeof(line), file) != NULL)
+    {
+        line_number++;
+        errno = 0;
+        x = strtof(line, &end);
+
+        if (end == line)
+        {
+            printf("Строка %d: некорректная запись.\n", line_number);
+            errors++;
+            continue;
+        }
+
+        while (isspace((unsigned char)*end))
+            end++;
+
+        if (*end != '\0' || errno == ERANGE || !isfinite(x))
+        {
+            printf("Строка %d: некорректная запись.\n", line_number);
+            errors++;
+            continue;
+        }
+
+        if (x < X_MIN || x > X_MAX)
+        {
+            printf("Строка %d: X вне диапазона 0-100.\n", line_number);
+            errors++;
+            continue;
+        }
+
+        q = calc_q(x);
+        print_state(check_state(q), x, q);
+        processed++;
+    }
+
+    if (ferror(file))
+    {
+        puts("Ошибка при чтении файла.");
+        fclose(file);
+        return false;
+    }
+
+    fclose(file);
+
+    if (processed == 0 && errors == 0)
+    {
+        puts("Файл пуст.");
+        return false;
+    }
+
+    printf("\nОбработано измерений: %d\n", processed);
+    printf("Ошибочных записей: %d\n", errors);
+
+    return processed > 0;
 }
 
 float statistics(const float q[], int n, float interval_min, float interval_max)
