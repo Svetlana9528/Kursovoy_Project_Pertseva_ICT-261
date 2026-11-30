@@ -100,20 +100,36 @@ void print_state(int state, float q)
 
 void run_tests(void)
 {
-    float x[] = { 60, 77.5f, 100 };
-    float expected[] = { 17, 50, 80 };
-    int i, passed = 0;
+    float x[] = { 77.5f, 72.4f, 72.5f };
+    float expected_q[] = { 50.0f, 39.8f, 40.0f };
+    int expected_state[] = { STATE_NORMAL, STATE_ALARM, STATE_NORMAL };
+    int i, passed = 0, state;
+    float q;
+
     puts("Проверка программы:");
+
     for (i = 0; i < 3; i++)
     {
-        if (fabsf(calc_q(x[i]) - expected[i]) < 0.001f)
+        q = calc_q(x[i]);
+        state = check_state(q);
+
+        printf("Тест %d: X = %.2f, Q = %.2f, ", i + 1, x[i], q);
+
+        if (state == STATE_NORMAL)
+            printf("Состояние: Норма. ");
+        else
+            printf("Состояние: Критическое отклонение. ");
+
+        if (fabsf(q - expected_q[i]) < 0.001f &&
+            state == expected_state[i])
         {
-            printf("Тест %d пройден\n", i + 1);
+            puts("Тест пройден.");
             passed++;
         }
         else
-            printf("Тест %d не пройден\n", i + 1);
+            puts("Тест не пройден.");
     }
+
     printf("Пройдено тестов: %d из 3\n\n", passed);
 }
 
