@@ -1,4 +1,4 @@
-// Курсовой проект: Система автоматизированного мониторинга химического реактора. Вариант №28 
+// Курсовой проект: Система автоматизированного мониторинга химического реактора. Вариант №28
 #define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,6 +16,7 @@
 #define STATE_ALARM 1
 
 void print_welcome(void);
+void print_menu(void);
 float calc_q(float x);
 int check_state(float q);
 void print_state(int state, float x, float q);
@@ -25,13 +26,42 @@ bool read_file(void);
 
 int main(void)
 {
+    char input[100], extra;
+    int choice;
+
     setlocale(LC_ALL, ".UTF8");
     setlocale(LC_NUMERIC, "C");
+
     print_welcome();
     run_tests();
 
-    if (!read_file())
-        return EXIT_FAILURE;
+    while (1)
+    {
+        print_menu();
+
+        if (fgets(input, sizeof(input), stdin) == NULL)
+            break;
+
+        if (sscanf(input, "%d %c", &choice, &extra) != 1)
+        {
+            puts("Ошибка! Введите номер пункта меню.\n");
+            continue;
+        }
+
+        switch (choice)
+        {
+        case 1:
+            read_file();
+            break;
+
+        case 0:
+            puts("Выход из программы.");
+            return EXIT_SUCCESS;
+
+        default:
+            puts("Такого пункта нет. Повторите выбор.\n");
+        }
+    }
 
     return EXIT_SUCCESS;
 }
@@ -42,6 +72,14 @@ void print_welcome(void)
     puts("Источник измерений: input.txt");
     puts("Диапазон X: 0-100%");
     puts("Номинальное Q: 50, допустимое отклонение: 10\n");
+}
+
+void print_menu(void)
+{
+    puts("\n========== МЕНЮ ==========");
+    puts("1. Загрузить и обработать данные из файла");
+    puts("0. Выход");
+    printf("Выберите пункт: ");
 }
 
 float calc_q(float x)
@@ -58,6 +96,7 @@ int check_state(float q)
 {
     if (fabsf(q - Q_NOMINAL) > Q_MAX_DEV)
         return STATE_ALARM;
+
     return STATE_NORMAL;
 }
 
@@ -113,7 +152,7 @@ bool read_file(void)
         return false;
     }
 
-    puts("Чтение измерений из файла:\n");
+    puts("\nЧтение измерений из файла:\n");
 
     while (fgets(line, sizeof(line), file) != NULL)
     {
