@@ -15,9 +15,6 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="kp.c">
-      <Filter>Исходные файлы</Filter>
-    </ClCompile>
     <ClCompile Include="io.c">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
