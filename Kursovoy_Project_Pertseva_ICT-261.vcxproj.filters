@@ -27,11 +27,13 @@
     <ClCompile Include="process.c">
       <Filter>Исходные файлы</Filter>
     </ClCompile>
-    <ClCompile Include="process.h">
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="process.h">
       <Filter>Файлы заголовков</Filter>
-    </ClCompile>
-    <ClCompile Include="io.h">
+    </ClInclude>
+    <ClInclude Include="io.h">
       <Filter>Файлы заголовков</Filter>
-    </ClCompile>
+    </ClInclude>
   </ItemGroup>
 </Project>

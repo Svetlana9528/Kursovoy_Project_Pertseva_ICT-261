@@ -147,9 +147,9 @@
     </ClCompile>
     <ClCompile Include="main.c" />
     <ClCompile Include="process.c" />
-    <ClCompile Include="process.h" />
+    <ClInclude Include="process.h" />
     <ClCompile Include="io.c" />
-    <ClCompile Include="io.h" />
+    <ClInclude Include="io.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -30,8 +30,12 @@ int main(void)
 
         if (scanf("%d", &choice) != 1)
         {
+            while ((ch = getchar()) != '\n' && ch != EOF)
+            {
+            }
+
             puts("Ошибка ввода пункта меню.");
-            return EXIT_FAILURE;
+            continue;
         }
 
         if (choice == 0)
