@@ -1,7 +1,7 @@
 #ifndef PROCESS_H
 #define PROCESS_H
 
-// Возможные состояния процесса.
+// Возможные состояния технологического процесса.
 typedef enum
 {
     STATE_NORMAL,
@@ -15,42 +15,47 @@ typedef struct
     float x_max;
     float q_nominal;
     float q_max_dev;
+    int measurement_limit;
 } Settings;
 
-// Накопители статистических показателей.
+// Структура для накопления статистических показателей.
 typedef struct
 {
     int count;
-    float sum;
-    float sum_squares;
-    float min;
-    float max;
+    float previous_q;
+    float sum_increments;
+    float min_increment;
+    float max_increment;
 } Statistics;
 
 // Вычисляет показатель Q по значению X.
-// Параметр: x — входное значение.
+// Параметр: x — активность катализатора.
 // Возвращает: рассчитанное значение Q.
 float calc_q(float x);
 
-// Проверяет состояние процесса.
-// Параметры: q — значение Q, settings — настройки.
-// Возвращает: состояние процесса.
+// Проверяет состояние технологического процесса.
+// Параметры: q — показатель Q, settings — настройки.
+// Возвращает: STATE_NORMAL или STATE_ALARM.
 ProcessState check_state(float q, const Settings* settings);
 
 // Выводит результат контроля.
-// Параметры: state — состояние, x — входное значение, q — показатель.
+// Параметры: state — состояние процесса, x — значение X, q — показатель Q.
+// Возвращает: ничего.
 void print_state(ProcessState state, float x, float q);
 
-// Инициализирует статистику.
+// Инициализирует статистические показатели.
 // Параметр: stats — структура статистики.
+// Возвращает: ничего.
 void init_statistics(Statistics* stats);
 
-// Добавляет значение Q в статистику.
-// Параметры: stats — структура статистики, q — новое значение.
+// Добавляет значение Q и рассчитывает абсолютный прирост.
+// Параметры: stats — структура статистики, q — новое значение Q.
+// Возвращает: ничего.
 void update_statistics(Statistics* stats, float q);
 
-// Выводит статистические показатели.
-// Параметр: stats — структура статистики.
+// Выводит средний, максимальный и минимальный абсолютные приросты.
+// Параметр: stats — рассчитанные статистические показатели.
+// Возвращает: ничего.
 void print_statistics(const Statistics* stats);
 
 #endif

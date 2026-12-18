@@ -141,6 +141,8 @@
   <ItemGroup>
     <ClCompile Include="main.c" />
     <ClCompile Include="process.c" />
+    <ClCompile Include="tests.c" />
+    <ClCompile Include="tests.h" />
     <ClInclude Include="process.h" />
     <ClCompile Include="io.c" />
     <ClInclude Include="io.h" />

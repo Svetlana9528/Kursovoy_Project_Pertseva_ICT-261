@@ -3,7 +3,7 @@
 #include "process.h"
 
 // Вычисляет показатель Q по значению X.
-// Параметр: x — входное значение X.
+// Параметр: x — активность катализатора.
 // Возвращает: рассчитанное значение Q.
 float calc_q(float x)
 {
@@ -15,10 +15,9 @@ float calc_q(float x)
         return 0.25f * powf(x - 90, 2) + 55;
 }
 
-// Проверяет состояние процесса.
-// Параметр: q — рассчитанное значение Q.
-// Параметр: settings — настройки программы.
-// Возвращает: состояние нормы или тревоги.
+// Проверяет состояние технологического процесса.
+// Параметры: q — показатель Q, settings — настройки.
+// Возвращает: STATE_NORMAL или STATE_ALARM.
 ProcessState check_state(float q, const Settings* settings)
 {
     if (fabsf(q - settings->q_nominal) > settings->q_max_dev)
@@ -28,9 +27,7 @@ ProcessState check_state(float q, const Settings* settings)
 }
 
 // Выводит результат контроля.
-// Параметр: state — состояние процесса.
-// Параметр: x — входное значение X.
-// Параметр: q — рассчитанное значение Q.
+// Параметры: state — состояние процесса, x — значение X, q — показатель Q.
 // Возвращает: ничего.
 void print_state(ProcessState state, float x, float q)
 {
@@ -50,58 +47,64 @@ void print_state(ProcessState state, float x, float q)
 void init_statistics(Statistics* stats)
 {
     stats->count = 0;
-    stats->sum = 0;
-    stats->sum_squares = 0;
-    stats->min = 0;
-    stats->max = 0;
+    stats->previous_q = 0;
+    stats->sum_increments = 0;
+    stats->min_increment = 0;
+    stats->max_increment = 0;
 }
 
-// Добавляет новое значение Q в статистику.
-// Параметр: stats — структура статистики.
-// Параметр: q — новое значение Q.
+// Добавляет значение Q и рассчитывает абсолютный прирост.
+// Параметры: stats — структура статистики, q — новое значение Q.
 // Возвращает: ничего.
 void update_statistics(Statistics* stats, float q)
 {
-    if (stats->count == 0)
-    {
-        stats->min = q;
-        stats->max = q;
-    }
-    else
-    {
-        if (q < stats->min)
-            stats->min = q;
+    float increment;
 
-        if (q > stats->max)
-            stats->max = q;
+    if (stats->count >= 15)
+        return;
+
+    if (stats->count > 0)
+    {
+        increment = fabsf(q - stats->previous_q);
+        stats->sum_increments += increment;
+
+        if (stats->count == 1)
+        {
+            stats->min_increment = increment;
+            stats->max_increment = increment;
+        }
+        else
+        {
+            if (increment < stats->min_increment)
+                stats->min_increment = increment;
+
+            if (increment > stats->max_increment)
+                stats->max_increment = increment;
+        }
     }
 
-    stats->sum += q;
-    stats->sum_squares += q * q;
+    stats->previous_q = q;
     stats->count++;
 }
 
-// Выводит статистические показатели.
-// Параметр: stats — структура статистики.
+// Выводит статистические показатели первых 15 значений Q.
+// Параметр: stats — рассчитанные статистические показатели.
 // Возвращает: ничего.
 void print_statistics(const Statistics* stats)
 {
-    float mean;
-    float variance;
-
-    if (stats->count == 0)
+    if (stats->count < 2)
     {
-        puts("Нет данных для статистики.");
+        puts("Недостаточно данных для расчета приростов.");
         return;
     }
 
-    mean = stats->sum / stats->count;
-    variance = stats->sum_squares / stats->count - mean * mean;
-
-    printf("\nСтатистика:\n");
-    printf("Количество измерений: %d\n", stats->count);
-    printf("Минимальное Q: %.2f\n", stats->min);
-    printf("Максимальное Q: %.2f\n", stats->max);
-    printf("Среднее Q: %.2f\n", mean);
-    printf("Дисперсия: %.2f\n", variance);
+    printf("\nСтатистика первых 15 значений Q:\n");
+    printf("Количество значений Q: %d\n", stats->count);
+    printf("Количество приростов: %d\n", stats->count - 1);
+    printf("Средний абсолютный прирост: %.2f\n",
+        stats->sum_increments / (stats->count - 1));
+    printf("Максимальный абсолютный прирост: %.2f\n",
+        stats->max_increment);
+    printf("Минимальный абсолютный прирост: %.2f\n",
+        stats->min_increment);
 }

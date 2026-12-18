@@ -1,45 +1,24 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
-#include <stdlib.h>
-#include <math.h>
 #include "io.h"
 
-// Читает одну запись из файла.
-// Параметры: fin — источник данных, x — переменная для значения X.
-// Возвращает: 1 — запись прочитана, 0 — конец файла, -1 — ошибка.
+// Читает одну запись из входного потока.
+// Параметры: fin — входной поток, x — адрес переменной для значения X.
+// Возвращает: 1 — запись прочитана, 0 — конец потока, -1 — ошибка.
 int read_record(FILE* fin, float* x)
 {
-    char line[100];
-    char* end;
-    float value;
+    int result = fscanf(fin, "%f", x);
 
-    if (fgets(line, sizeof(line), fin) == NULL)
-    {
-        if (feof(fin))
-            return 0;
+    if (result == 1)
+        return 1;
 
-        return -1;
-    }
+    if (result == EOF && feof(fin))
+        return 0;
 
-    value = strtof(line, &end);
-
-    if (end == line || !isfinite(value))
-        return -1;
-
-    while (*end == ' ' || *end == '\t' ||
-        *end == '\r' || *end == '\n')
-        end++;
-
-    if (*end != '\0')
-        return -1;
-
-    *x = value;
-
-    return 1;
+    return -1;
 }
 
-// Последовательно обрабатывает измерения из потока.
-// Параметры: fin — источник данных, settings — настройки программы.
+// Последовательно выполняет контроль измерений.
+// Параметры: fin — входной поток, settings — настройки программы.
 // Возвращает: количество обработанных записей или -1 при ошибке.
 int process_stream(FILE* fin, const Settings* settings)
 {
@@ -47,11 +26,9 @@ int process_stream(FILE* fin, const Settings* settings)
     int count = 0;
     int status;
     ProcessState state;
-    Statistics stats;
 
-    init_statistics(&stats);
-
-    while (1)
+    while (settings->measurement_limit == 0 ||
+        count < settings->measurement_limit)
     {
         status = read_record(fin, &x);
 
@@ -64,9 +41,9 @@ int process_stream(FILE* fin, const Settings* settings)
             return -1;
         }
 
-        if (x < settings->x_min || x > settings->x_max)
+        if (x != x || x < settings->x_min || x > settings->x_max)
         {
-            printf("Ошибка: X вне допустимого диапазона: %.2f\n", x);
+            puts("Ошибка: некорректное значение X или выход за допустимый диапазон.");
             return -1;
         }
 
@@ -74,8 +51,6 @@ int process_stream(FILE* fin, const Settings* settings)
         state = check_state(q, settings);
 
         print_state(state, x, q);
-
-        update_statistics(&stats, q);
 
         count++;
     }
@@ -88,7 +63,61 @@ int process_stream(FILE* fin, const Settings* settings)
 
     if (count == 0)
     {
-        puts("Файл пуст или не содержит записей.");
+        puts("Входной поток пуст или не содержит записей.");
+        return -1;
+    }
+
+    return count;
+}
+
+// Рассчитывает статистику по первым 15 значениям Q.
+// Параметры: fin — входной поток, settings — настройки программы.
+// Возвращает: количество обработанных записей или -1 при ошибке.
+int process_statistics(FILE* fin, const Settings* settings)
+{
+    float x, q;
+    int count = 0;
+    int status;
+    Statistics stats;
+
+    init_statistics(&stats);
+
+    while (count < 15 &&
+        (settings->measurement_limit == 0 ||
+            count < settings->measurement_limit))
+    {
+        status = read_record(fin, &x);
+
+        if (status == 0)
+            break;
+
+        if (status == -1)
+        {
+            puts("Ошибка формата входных данных.");
+            return -1;
+        }
+
+        if (x != x || x < settings->x_min || x > settings->x_max)
+        {
+            puts("Ошибка: некорректное значение X или выход за допустимый диапазон.");
+            return -1;
+        }
+
+        q = calc_q(x);
+        update_statistics(&stats, q);
+
+        count++;
+    }
+
+    if (ferror(fin))
+    {
+        puts("Ошибка чтения файла.");
+        return -1;
+    }
+
+    if (count < 15)
+    {
+        puts("Недостаточно данных: для статистики требуется 15 измерений.");
         return -1;
     }
 
