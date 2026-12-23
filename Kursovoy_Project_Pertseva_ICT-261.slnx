@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="Kursovoy_Project_Pertseva_ICT-261.vcxproj" Id="8508b53e-1ac1-4875-a1fb-df20ac64b59c" />
+  <Project Path="Kursovoy_Project_Pertseva_ICT-261.vcxproj" />
 </Solution>

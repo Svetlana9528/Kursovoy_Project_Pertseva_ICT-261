@@ -11,8 +11,6 @@
 #include "tests.h"
 
 // Проверяет корректность настроек программы.
-// Параметр: settings — структура с настройками.
-// Возвращает: 1, если настройки корректны, иначе 0.
 int check_settings(const Settings* settings)
 {
     if (settings->x_min != settings->x_min ||
@@ -41,7 +39,6 @@ int check_settings(const Settings* settings)
 }
 
 // Выполняет основную работу программы.
-// Возвращает: код завершения программы.
 int main(void)
 {
     Settings settings = { 0, 100, 50, 10, 0 };
@@ -120,20 +117,16 @@ int main(void)
             break;
 
         case 2:
-            fin = stdin;
-
             while ((ch = getchar()) != '\n' && ch != EOF)
             {
             }
 
-            puts("Введите значения X. Для завершения нажмите Ctrl+Z.");
-
-            result = process_stream(fin, &settings);
+            result = process_console_stream(&settings);
 
             if (result >= 0)
                 printf("Обработано записей: %d\n", result);
 
-            return EXIT_SUCCESS;
+            break;
 
         case 3:
             printf("Минимальное X: ");
@@ -152,7 +145,7 @@ int main(void)
             if (scanf_s("%f", &settings.q_max_dev) != 1)
                 return EXIT_FAILURE;
 
-            printf("Количество измерений (0 — до конца файла): ");
+            printf("Количество измерений (0 — до завершения ввода): ");
             if (scanf_s("%d", &settings.measurement_limit) != 1)
                 return EXIT_FAILURE;
 
